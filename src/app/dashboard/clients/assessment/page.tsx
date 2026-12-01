@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { 
@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-export default function CoachClientAssessmentWorkspace() {
+function CoachClientAssessmentWorkspaceInner() {
   const searchParams = useSearchParams();
   const clientId = searchParams?.get('clientId') || 'client-1';
 
@@ -336,5 +336,13 @@ export default function CoachClientAssessmentWorkspace() {
 
       </main>
     </div>
+  );
+}
+
+export default function CoachClientAssessmentWorkspace() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#07060C] text-[#F5F5F5] flex items-center justify-center">جارِ التحميل...</div>}>
+      <CoachClientAssessmentWorkspaceInner />
+    </Suspense>
   );
 }

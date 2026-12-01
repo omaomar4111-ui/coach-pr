@@ -195,8 +195,9 @@ export async function POST(request: Request) {
 
       await logAudit({
         action: 'assessment.coach_reviewed',
-        target_id: clientId,
-        meta: { reviewStatus: updatedReviewStatus, coachNotes }
+        resourceType: 'client',
+        resourceId: clientId,
+        metadata: { reviewStatus: updatedReviewStatus, coachNotes }
       });
 
       return NextResponse.json({
@@ -257,8 +258,9 @@ export async function POST(request: Request) {
     // Log audit
     await logAudit({
       action: action === 'submit' ? 'assessment.submitted' : 'assessment.autosaved',
-      target_id: assessmentRecord.id,
-      meta: { clientId, version: assessmentRecord.version, flagsCount: assessmentRecord.review_flags.length }
+      resourceType: 'client',
+      resourceId: assessmentRecord.id,
+      metadata: { clientId, version: assessmentRecord.version, flagsCount: assessmentRecord.review_flags.length }
     });
 
     return NextResponse.json({
