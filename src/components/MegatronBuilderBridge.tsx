@@ -10,25 +10,33 @@ import {
   approveProgramByCoach,
 } from '@/lib/programBuilderEngine';
 
-export function MegatronBuilderBridge() {
+interface MegatronBuilderBridgeProps {
+  selectedAthleteId?: string;
+  coachId?: string;
+}
+
+export function MegatronBuilderBridge({ selectedAthleteId, coachId }: MegatronBuilderBridgeProps) {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewData, setReviewData] = useState<any | null>(null);
   const [loadingReview, setLoadingReview] = useState(false);
   const [splitDays, setSplitDays] = useState<3 | 4 | 5 | 6 | 7>(4);
 
   const handleRequestReview = async () => {
+    if (!selectedAthleteId) {
+      toast.error('يرجى اختيار الرياضي أولاً قبل طلب مراجعة Megatron');
+      return;
+    }
     setLoadingReview(true);
     try {
-      const draft = createProgramDraft('coach-1', `برنامج ${splitDays} أيام`, splitDays);
-      const assigned = assignProgramToAthlete(draft, 'client-1');
+      const draft = createProgramDraft(coachId || 'authenticated-coach', `برنامج ${splitDays} أيام`, splitDays);
+      const assigned = assignProgramToAthlete(draft, selectedAthleteId);
       const res = await fetch('/api/ai/program-review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           program: assigned,
           assessment: { goal: 'hypertrophy', level: 'intermediate', availableDays: splitDays },
-          coachId: 'coach-1',
-          athleteId: 'client-1',
+          athleteId: selectedAthleteId,
         }),
       });
       const data = await res.json();
@@ -36,7 +44,7 @@ export function MegatronBuilderBridge() {
         setReviewData(data.review);
         setReviewOpen(true);
       } else {
-        toast.error('تعذر إجراء مراجعة Megatron');
+        toast.error(data?.error || 'تعذر إجراء مراجعة Megatron');
       }
     } catch {
       toast.error('حدث خطأ أثناء الاتصال بخدمة المراجعة');
@@ -45,9 +53,25 @@ export function MegatronBuilderBridge() {
     }
   };
 
-  const handleApprove = () => {
-    const draft = createProgramDraft('coach-1', `برنامج ${splitDays} أيام`, splitDays);
-    const approved = approveProgramByCoach(assignProgramToAthlete(draft, 'client-1'));
+  const handleApprove = async () => {
+    if (!selectedAthleteId) return;
+    const draft = createProgramDraft(coachId || 'authenticated-coach', `برنامج ${splitDays} أيام`, splitDays);
+    const approved = approveProgramByCoach(assignProgramToAthlete(draft, selectedAthleteId));
+    try {
+      await fetch('/api/plans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientId: selectedAthleteId,
+          name: approved.name,
+          status: approved.status,
+          version: approved.version,
+          days: approved.days,
+        }),
+      });
+    } catch {
+      // Non-blocking if /api/plans is offline
+    }
     toast.success(`تم اعتماد ونشر البرنامج (${approved.status}) بنجاح!`);
     setReviewOpen(false);
   };

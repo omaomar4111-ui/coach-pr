@@ -110,6 +110,8 @@ export async function POST(request: Request) {
       confidence: hasInsufficient ? 'insufficient_data' : 'high',
       missing_information: hasInsufficient ? ['experience_level', 'primary_goal'] : [],
       requires_coach_approval: true,
+      mode: process.env.GEMINI_API_KEY ? 'llm_assisted' : 'deterministic_only',
+      creditsConsumed: 0,
     };
 
     const record: ProgramReviewRecord = {
