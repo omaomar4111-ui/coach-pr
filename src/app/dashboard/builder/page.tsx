@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { trackFunnelEvent } from '@/lib/funnelTracker';
+import { MegatronBuilderBridge } from '@/components/MegatronBuilderBridge';
 
 // Curated Exercise Library with Muscle Groups & Equipment
 export interface ExerciseDefinition {
