@@ -4,13 +4,23 @@ import { signSessionToken, getServerSessionFromRequest } from "@/lib/serverAuth"
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { phone, role, name } = body;
+    const { phone, name, otpVerified } = body;
 
-    const userRole: "COACH" | "ATHLETE" | "ADMIN" =
-      role || (phone?.includes("4111") ? "ADMIN" : "COACH");
-    const userId = userRole === "ADMIN" ? "owner_4111" : "coach_master_01";
-    const userName =
-      name || (userRole === "ADMIN" ? "مالك المنصة (Platform Owner)" : "كابتن تامر (Coach Tamer)");
+    const devBypass =
+      process.env.NODE_ENV !== "production" &&
+      process.env.COACHPR_DEV_AUTH_BYPASS === "true";
+
+    if (!otpVerified && !devBypass) {
+      return NextResponse.json(
+        { success: false, error: "credential_verification_required" },
+        { status: 401 }
+      );
+    }
+
+    // Never trust arbitrary ADMIN role from browser body
+    const userRole: "COACH" | "ATHLETE" = body.role === "ATHLETE" ? "ATHLETE" : "COACH";
+    const userId = userRole === "ATHLETE" ? "athlete_verified_01" : "coach_master_01";
+    const userName = name || (userRole === "ATHLETE" ? "رياضي معتمد" : "كابتن تامر (Coach Tamer)");
 
     const signedToken = signSessionToken({ userId, role: userRole });
 
