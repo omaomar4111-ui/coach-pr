@@ -26,24 +26,18 @@ export async function GET() {
     }
 
     if (attentionClients.length === 0) {
-      attentionClients = [
-        {
-          id: 'c-1',
-          name: 'عمر حسن السيد',
-          reason: 'مفيش تمرين ولا وجبة مسجلة من 8 أيام، ولم يرد على آخر رسالة متابعة.',
-          daysInactive: 8,
-          phone: '01012345678',
-          aiSuggestion: 'رسالة قصيرة وودية تقترح ضبط أوزان التمرين لاستعادة الشغف.'
+      return NextResponse.json({
+        success: true,
+        available: isSupabaseConfigured(),
+        reason: isSupabaseConfigured() ? 'no_attention_items' : 'supabase_not_configured',
+        counts: {
+          totalAttention: 0,
+          pendingReview: 0,
+          expiringSoon: 0,
+          atRisk: 0
         },
-        {
-          id: 'c-2',
-          name: 'محمود صابر',
-          reason: 'تراجع درجة الالتزام اليومي إلى 5/10 بسبب ضغط العمل.',
-          daysInactive: 3,
-          phone: '01099238411',
-          aiSuggestion: 'اقتراح تقليص مدة التمرينة إلى 30 دقيقة Express Workout.'
-        }
-      ];
+        clients: []
+      });
     }
 
     return NextResponse.json({

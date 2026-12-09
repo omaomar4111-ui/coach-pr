@@ -172,15 +172,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Edge / In-Memory Fallback Confirmation
-    const totalSynced = logs.reduce((acc, ex) => acc + (ex.sets?.filter((s: any) => s.completed).length || 0), 0);
-    return NextResponse.json({
-      success: true,
-      persisted: 'edge_cache',
-      syncedSets: totalSynced,
-      idempotencyKey: idempotencyKey || `key-${Date.now()}`,
-      message: 'تمت مزامنة التمرين بنجاح وتأمينه في CoachPR Edge Server'
-    });
+    return NextResponse.json(
+      { success: false, persisted: false, error: 'database_unavailable' },
+      { status: 503 }
+    );
   } catch (error: any) {
     console.error('Sync workout route error:', error);
     return NextResponse.json(
