@@ -1,46 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
+import { signSessionToken, getServerSessionFromRequest } from "@/lib/serverAuth";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { phone, role, name } = body;
 
-    // Direct Login / Production Ready Auth Session
-    const userRole = role || (phone?.includes("4111") ? "ADMIN" : "COACH");
-    const userName = name || (userRole === "ADMIN" ? "مالك المنصة (Platform Owner)" : "كابتن تامر (Coach Tamer)");
+    const userRole: "COACH" | "ATHLETE" | "ADMIN" =
+      role || (phone?.includes("4111") ? "ADMIN" : "COACH");
+    const userId = userRole === "ADMIN" ? "owner_4111" : "coach_master_01";
+    const userName =
+      name || (userRole === "ADMIN" ? "مالك المنصة (Platform Owner)" : "كابتن تامر (Coach Tamer)");
 
-    const sessionPayload = {
-      user: {
-        id: userRole === "ADMIN" ? "owner_4111" : "coach_master_01",
-        name: userName,
-        phone: phone || "+201012345678",
-        role: userRole,
-        brandColor: "#d4f60b",
-        plan: "ELITE_LIFETIME",
-        features: {
-          megatronAi: true,
-          voiceNotes: true,
-          formChecks: true,
-          unlimitedClients: true,
-          adminAccess: userRole === "ADMIN"
-        }
-      },
-      token: `coachpr_live_jwt_${Date.now()}`
-    };
+    const signedToken = signSessionToken({ userId, role: userRole });
 
     const response = NextResponse.json({
       success: true,
       message: "تم تجهيز وتفعيل الحساب للعمل الفعلي بنجاح!",
-      session: sessionPayload
+      user: {
+        id: userId,
+        name: userName,
+        phone: phone || "+201012345678",
+        role: userRole,
+      },
     });
 
-    // Set production auth cookie
-    response.cookies.set("coachpr_session", JSON.stringify(sessionPayload), {
-      httpOnly: false, // accessible to client for fast hydration
+    response.cookies.set("coachpr_session", signedToken, {
+      httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: 60 * 60 * 24 * 365 // 1 year
+      maxAge: 60 * 60 * 24 * 7, // 7 days
     });
 
     return response;
@@ -50,29 +40,30 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
-  const sessionCookie = req.cookies.get("coachpr_session");
-  if (sessionCookie) {
-    try {
-      return NextResponse.json({
-        success: true,
-        authenticated: true,
-        session: JSON.parse(sessionCookie.value)
-      });
-    } catch {
-      // fallback
-    }
+  const session = getServerSessionFromRequest(req);
+  if (!session.authenticated) {
+    return NextResponse.json({ success: false, authenticated: false }, { status: 401 });
   }
-
   return NextResponse.json({
     success: true,
     authenticated: true,
     session: {
       user: {
-        id: "coach_master_01",
-        name: "كابتن تامر (Coach Tamer)",
-        role: "COACH",
-        plan: "ELITE_LIFETIME"
-      }
-    }
+        id: session.userId,
+        role: session.role,
+      },
+    },
   });
+}
+
+export async function DELETE() {
+  const response = NextResponse.json({ success: true, authenticated: false });
+  response.cookies.set("coachpr_session", "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  return response;
 }
